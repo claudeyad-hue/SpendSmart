@@ -1,0 +1,497 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="SpendSmart: record income and expenses, plan monthly budgets and see where your money goes.">
+  <title>SpendSmart: Smart Expense &amp; Budget Tracker</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+  <!--
+    HOW THIS FILE IS ORGANISED
+    1. Icon sprite (inline SVG, reused with <use>)
+    2. Sidebar navigation
+    3. Header (page title, month selector, theme toggle)
+    4. Five views: Dashboard, Transactions, Budgets, Analytics, Settings
+    5. Dialogs (add/edit transaction, confirm) and toast messages
+    6. Scripts (loaded in a fixed order, app.js last)
+    JavaScript finds every element by its id, so do not rename ids
+    without also changing them in the .js files.
+  -->
+
+  <!-- 1. ICON SPRITE: each icon is drawn once here and reused with a "use" element -->
+  <svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" class="icon-sprite" aria-hidden="true" focusable="false">
+    <symbol id="icon-logo" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v1H6a2 2 0 0 0 0 4h14v5a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"/><path d="M16 13.5h.01"/></symbol>
+    <symbol id="icon-dashboard" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3h7v7H3zM14 3h7v7h-7zM14 14h7v7h-7zM3 14h7v7H3z"/></symbol>
+    <symbol id="icon-transactions" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></symbol>
+    <symbol id="icon-budgets" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21.21 15.89A10 10 0 1 1 8 2.83M22 12A10 10 0 0 0 12 2v10z"/></symbol>
+    <symbol id="icon-analytics" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 20V10M12 20V4M6 20v-6"/></symbol>
+    <symbol id="icon-settings" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></symbol>
+    <symbol id="icon-menu" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M3 12h18M3 18h18"/></symbol>
+    <symbol id="icon-close" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18M6 6l12 12"/></symbol>
+    <symbol id="icon-plus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="icon-download" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></symbol>
+    <symbol id="icon-edit" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4z"/></symbol>
+    <symbol id="icon-trash" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6M10 11v6M14 11v6M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></symbol>
+    <symbol id="icon-search" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></symbol>
+    <symbol id="icon-chevron-left" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></symbol>
+    <symbol id="icon-chevron-right" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></symbol>
+    <symbol id="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></symbol>
+    <symbol id="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></symbol>
+  </svg>
+
+  <a class="skip-link" href="#main-content">Skip to main content</a>
+
+  <!-- Shown by storage.js if localStorage is blocked or full -->
+  <div id="storage-warning" class="storage-warning" role="alert" hidden>
+    <p id="storage-warning-text"></p>
+  </div>
+
+  <noscript>
+    <p class="noscript-message">SpendSmart needs JavaScript to run. Please turn it on in your browser settings.</p>
+  </noscript>
+
+  <div class="app-shell">
+
+    <!-- 2. SIDEBAR NAVIGATION (a slide-in menu on small screens) -->
+    <aside id="sidebar" class="sidebar" aria-label="Sidebar">
+      <div class="sidebar-header">
+        <a class="brand" href="#dashboard" data-view="dashboard">
+          <svg class="icon brand-icon" width="28" height="28" aria-hidden="true" focusable="false"><use href="#icon-logo"></use></svg>
+          <span class="brand-name">SpendSmart</span>
+        </a>
+        <button type="button" id="sidebar-close" class="icon-button sidebar-close" aria-label="Close menu">
+          <svg class="icon" width="20" height="20" aria-hidden="true" focusable="false"><use href="#icon-close"></use></svg>
+        </button>
+      </div>
+
+      <nav aria-label="Main">
+        <ul class="nav-list">
+          <li><a class="nav-link" href="#dashboard" data-view="dashboard"><svg class="icon" width="20" height="20" aria-hidden="true" focusable="false"><use href="#icon-dashboard"></use></svg><span>Dashboard</span></a></li>
+          <li><a class="nav-link" href="#transactions" data-view="transactions"><svg class="icon" width="20" height="20" aria-hidden="true" focusable="false"><use href="#icon-transactions"></use></svg><span>Transactions</span></a></li>
+          <li><a class="nav-link" href="#budgets" data-view="budgets"><svg class="icon" width="20" height="20" aria-hidden="true" focusable="false"><use href="#icon-budgets"></use></svg><span>Budgets</span></a></li>
+          <li><a class="nav-link" href="#analytics" data-view="analytics"><svg class="icon" width="20" height="20" aria-hidden="true" focusable="false"><use href="#icon-analytics"></use></svg><span>Analytics</span></a></li>
+          <li><a class="nav-link" href="#settings" data-view="settings"><svg class="icon" width="20" height="20" aria-hidden="true" focusable="false"><use href="#icon-settings"></use></svg><span>Settings</span></a></li>
+        </ul>
+      </nav>
+
+      <p class="sidebar-note">Your data stays in this browser. SpendSmart does not connect to bank accounts.</p>
+    </aside>
+    <div id="sidebar-overlay" class="sidebar-overlay" hidden></div>
+
+    <div class="main-column">
+
+      <!-- 3. HEADER: page title, global month selector, theme toggle -->
+      <header class="topbar">
+        <button type="button" id="sidebar-open" class="icon-button menu-button" aria-label="Open menu" aria-controls="sidebar" aria-expanded="false">
+          <svg class="icon" width="22" height="22" aria-hidden="true" focusable="false"><use href="#icon-menu"></use></svg>
+        </button>
+
+        <h1 id="page-title" class="page-title">Dashboard</h1>
+
+        <div class="topbar-controls">
+          <div class="month-picker" role="group" aria-label="Selected month">
+            <button type="button" id="month-prev" class="icon-button" aria-label="Previous month">
+              <svg class="icon" width="20" height="20" aria-hidden="true" focusable="false"><use href="#icon-chevron-left"></use></svg>
+            </button>
+            <span id="month-label" class="month-label" aria-live="polite">This month</span>
+            <button type="button" id="month-next" class="icon-button" aria-label="Next month">
+              <svg class="icon" width="20" height="20" aria-hidden="true" focusable="false"><use href="#icon-chevron-right"></use></svg>
+            </button>
+            <button type="button" id="month-today" class="button button-quiet">This month</button>
+          </div>
+
+          <button type="button" id="theme-toggle" class="icon-button" aria-label="Switch to dark theme" aria-pressed="false">
+            <svg class="icon icon-moon" width="20" height="20" aria-hidden="true" focusable="false"><use href="#icon-moon"></use></svg>
+            <svg class="icon icon-sun" width="20" height="20" aria-hidden="true" focusable="false"><use href="#icon-sun"></use></svg>
+          </button>
+        </div>
+      </header>
+
+      <main id="main-content" class="content" tabindex="-1">
+
+        <!-- 4a. DASHBOARD (follows the selected month) -->
+        <section id="view-dashboard" class="view" data-title="Dashboard" aria-labelledby="dashboard-heading">
+          <h2 id="dashboard-heading" class="visually-hidden">Dashboard for the selected month</h2>
+
+          <div class="summary-grid">
+            <article class="summary-card">
+              <h3 class="summary-label">Total income</h3>
+              <p id="sum-income" class="summary-value value-income">₹0.00</p>
+            </article>
+            <article class="summary-card">
+              <h3 class="summary-label">Total expenses</h3>
+              <p id="sum-expenses" class="summary-value value-expense">₹0.00</p>
+            </article>
+            <article class="summary-card">
+              <h3 class="summary-label">Balance</h3>
+              <p id="sum-balance" class="summary-value">₹0.00</p>
+              <p id="sum-balance-note" class="summary-note">Income minus expenses</p>
+            </article>
+            <article class="summary-card">
+              <h3 class="summary-label">Savings rate</h3>
+              <p id="sum-savings" class="summary-value">—</p>
+              <p id="sum-savings-note" class="summary-note">Share of income you kept</p>
+            </article>
+          </div>
+
+          <div class="dashboard-grid">
+            <section class="panel panel-wide" aria-labelledby="dash-overview-title">
+              <h3 id="dash-overview-title" class="panel-title">Spending this month</h3>
+              <div id="dash-overview"></div>
+              <p id="dash-overview-empty" class="empty-state" hidden>No expenses in this month yet. Add one to see your spending here.</p>
+            </section>
+
+            <section class="panel" aria-labelledby="dash-budgets-title">
+              <h3 id="dash-budgets-title" class="panel-title">Budget progress</h3>
+              <ul id="dash-budgets" class="plain-list"></ul>
+              <div id="dash-budgets-empty" class="empty-state" hidden>
+                <p>No budgets set for this month.</p>
+                <button type="button" class="button button-secondary" data-goto="budgets">Set a budget</button>
+              </div>
+            </section>
+
+            <section class="panel" aria-labelledby="dash-top-title">
+              <h3 id="dash-top-title" class="panel-title">Top spending categories</h3>
+              <ol id="dash-top-categories" class="plain-list"></ol>
+              <p id="dash-top-empty" class="empty-state" hidden>Your biggest categories will appear here once you add expenses.</p>
+            </section>
+
+            <section class="panel panel-wide" aria-labelledby="dash-recent-title">
+              <div class="panel-header">
+                <h3 id="dash-recent-title" class="panel-title">Recent transactions</h3>
+                <button type="button" class="button button-quiet" data-goto="transactions">View all</button>
+              </div>
+              <ul id="dash-recent" class="plain-list"></ul>
+              <div id="dash-recent-empty" class="empty-state" hidden>
+                <p>No transactions in this month yet.</p>
+                <button type="button" class="button button-primary" data-add-transaction>Add transaction</button>
+              </div>
+            </section>
+          </div>
+        </section>
+
+        <!-- 4b. TRANSACTIONS (has its own filters) -->
+        <section id="view-transactions" class="view" data-title="Transactions" aria-labelledby="transactions-heading" hidden>
+          <h2 id="transactions-heading" class="visually-hidden">Transactions</h2>
+
+          <div class="view-actions">
+            <button type="button" id="add-transaction-btn" class="button button-primary" data-add-transaction>
+              <svg class="icon" width="18" height="18" aria-hidden="true" focusable="false"><use href="#icon-plus"></use></svg>
+              <span>Add transaction</span>
+            </button>
+            <button type="button" id="export-csv-btn" class="button button-secondary">
+              <svg class="icon" width="18" height="18" aria-hidden="true" focusable="false"><use href="#icon-download"></use></svg>
+              <span>Export CSV</span>
+            </button>
+          </div>
+
+          <form id="filter-form" class="filters panel" aria-label="Search and filter transactions" novalidate>
+            <div class="field field-search">
+              <label for="filter-search">Search</label>
+              <div class="input-with-icon">
+                <svg class="icon" width="18" height="18" aria-hidden="true" focusable="false"><use href="#icon-search"></use></svg>
+                <input type="search" id="filter-search" placeholder="Description or category" autocomplete="off">
+              </div>
+            </div>
+            <div class="field">
+              <label for="filter-type">Type</label>
+              <select id="filter-type">
+                <option value="all">All types</option>
+                <option value="income">Income</option>
+                <option value="expense">Expense</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="filter-category">Category</label>
+              <select id="filter-category">
+                <option value="all">All categories</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="filter-month">Month</label>
+              <select id="filter-month">
+                <option value="all">All months</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="filter-sort">Sort by</label>
+              <select id="filter-sort">
+                <option value="date-desc">Newest first</option>
+                <option value="date-asc">Oldest first</option>
+                <option value="amount-desc">Highest amount</option>
+                <option value="amount-asc">Lowest amount</option>
+              </select>
+            </div>
+            <div class="field field-actions">
+              <button type="button" id="filter-clear" class="button button-secondary">Clear filters</button>
+            </div>
+          </form>
+
+          <p id="transaction-count" class="result-count" aria-live="polite"></p>
+
+          <div class="table-scroll">
+            <table id="transaction-table" class="data-table">
+              <caption class="visually-hidden">Your transactions</caption>
+              <thead>
+                <tr>
+                  <th scope="col">Date</th>
+                  <th scope="col">Description</th>
+                  <th scope="col">Category</th>
+                  <th scope="col" class="cell-amount">Amount</th>
+                  <th scope="col" class="cell-actions">Actions</th>
+                </tr>
+              </thead>
+              <tbody id="transaction-list"></tbody>
+            </table>
+          </div>
+
+          <div id="transaction-empty" class="empty-state empty-state-large" hidden>
+            <h3 id="transaction-empty-title">No transactions found</h3>
+            <p id="transaction-empty-text">Add your first income or expense to get started.</p>
+            <button type="button" id="transaction-empty-action" class="button button-primary">Add transaction</button>
+          </div>
+        </section>
+
+        <!-- 4c. BUDGETS (follows the selected month) -->
+        <section id="view-budgets" class="view" data-title="Budgets" aria-labelledby="budgets-heading" hidden>
+          <h2 id="budgets-heading" class="visually-hidden">Budgets for the selected month</h2>
+
+          <div class="budget-layout">
+            <section class="panel" aria-labelledby="overall-budget-title">
+              <h3 id="overall-budget-title" class="panel-title">Monthly budget</h3>
+              <form id="overall-budget-form" class="inline-form" novalidate>
+                <div class="field">
+                  <label for="overall-budget-amount">Total for the month (₹)</label>
+                  <input type="text" id="overall-budget-amount" inputmode="decimal" autocomplete="off" placeholder="0.00" aria-describedby="overall-budget-error">
+                  <p id="overall-budget-error" class="field-error" aria-live="polite"></p>
+                </div>
+                <button type="submit" class="button button-primary">Save monthly budget</button>
+              </form>
+              <div id="overall-budget-progress"></div>
+            </section>
+
+            <section class="panel" aria-labelledby="category-budget-title">
+              <h3 id="category-budget-title" class="panel-title">Category budgets</h3>
+              <form id="category-budget-form" class="inline-form" novalidate>
+                <div class="field">
+                  <label for="budget-category">Category</label>
+                  <select id="budget-category" aria-describedby="budget-category-error">
+                    <option value="">Choose a category</option>
+                  </select>
+                  <p id="budget-category-error" class="field-error" aria-live="polite"></p>
+                </div>
+                <div class="field">
+                  <label for="budget-amount">Budget (₹)</label>
+                  <input type="text" id="budget-amount" inputmode="decimal" autocomplete="off" placeholder="0.00" aria-describedby="budget-amount-error">
+                  <p id="budget-amount-error" class="field-error" aria-live="polite"></p>
+                </div>
+                <button type="submit" class="button button-primary">Save category budget</button>
+              </form>
+            </section>
+          </div>
+
+          <section class="panel" aria-labelledby="budget-list-title">
+            <h3 id="budget-list-title" class="panel-title">Spending against budgets</h3>
+            <ul id="budget-list" class="budget-list plain-list"></ul>
+            <div id="budget-empty" class="empty-state empty-state-large" hidden>
+              <h3>No budgets for this month</h3>
+              <p>Set a monthly or category budget above to track your spending.</p>
+              <button type="button" id="copy-budgets-btn" class="button button-secondary" hidden>Copy last month's budgets</button>
+            </div>
+          </section>
+        </section>
+
+        <!-- 4d. ANALYTICS (charts are drawn by analytics.js as SVG or CSS) -->
+        <section id="view-analytics" class="view" data-title="Analytics" aria-labelledby="analytics-heading" hidden>
+          <h2 id="analytics-heading" class="visually-hidden">Spending analytics</h2>
+
+          <div class="analytics-grid">
+            <section class="panel" aria-labelledby="category-chart-title">
+              <h3 id="category-chart-title" class="panel-title">Expenses by category</h3>
+              <figure class="chart">
+                <div id="category-chart" class="chart-area" role="img" aria-label="Expenses by category chart"></div>
+                <ul id="category-legend" class="chart-legend plain-list"></ul>
+                <figcaption class="visually-hidden">Share of this month's expenses in each category</figcaption>
+              </figure>
+              <p id="category-chart-empty" class="empty-state" hidden>No expenses in this month, so there is nothing to chart yet.</p>
+              <details class="chart-table">
+                <summary>View as a table</summary>
+                <div class="table-scroll">
+                  <table id="category-table" class="data-table">
+                    <caption class="visually-hidden">Expenses by category</caption>
+                    <thead><tr><th scope="col">Category</th><th scope="col" class="cell-amount">Amount</th><th scope="col" class="cell-amount">Share</th></tr></thead>
+                    <tbody></tbody>
+                  </table>
+                </div>
+              </details>
+            </section>
+
+            <section class="panel" aria-labelledby="monthly-chart-title">
+              <h3 id="monthly-chart-title" class="panel-title">Income vs expenses, last 6 months</h3>
+              <figure class="chart">
+                <div id="monthly-chart" class="chart-area" role="img" aria-label="Monthly income versus expenses chart"></div>
+                <ul id="monthly-legend" class="chart-legend plain-list">
+                  <li><span class="legend-swatch legend-income" aria-hidden="true"></span>Income</li>
+                  <li><span class="legend-swatch legend-expense" aria-hidden="true"></span>Expenses</li>
+                </ul>
+                <figcaption class="visually-hidden">Income and expenses for each of the last six months</figcaption>
+              </figure>
+              <p id="monthly-chart-empty" class="empty-state" hidden>Add transactions to compare income and expenses month by month.</p>
+              <details class="chart-table">
+                <summary>View as a table</summary>
+                <div class="table-scroll">
+                  <table id="monthly-table" class="data-table">
+                    <caption class="visually-hidden">Income and expenses by month</caption>
+                    <thead><tr><th scope="col">Month</th><th scope="col" class="cell-amount">Income</th><th scope="col" class="cell-amount">Expenses</th></tr></thead>
+                    <tbody></tbody>
+                  </table>
+                </div>
+              </details>
+            </section>
+
+            <section class="panel" aria-labelledby="trend-chart-title">
+              <h3 id="trend-chart-title" class="panel-title">Spending trend</h3>
+              <figure class="chart">
+                <div id="trend-chart" class="chart-area" role="img" aria-label="Monthly spending trend chart"></div>
+                <figcaption id="trend-summary" class="chart-caption"></figcaption>
+              </figure>
+              <p id="trend-chart-empty" class="empty-state" hidden>Your spending trend will appear once you have expenses.</p>
+              <details class="chart-table">
+                <summary>View as a table</summary>
+                <div class="table-scroll">
+                  <table id="trend-table" class="data-table">
+                    <caption class="visually-hidden">Expenses by month</caption>
+                    <thead><tr><th scope="col">Month</th><th scope="col" class="cell-amount">Expenses</th></tr></thead>
+                    <tbody></tbody>
+                  </table>
+                </div>
+              </details>
+            </section>
+
+            <section class="panel" aria-labelledby="top-categories-title">
+              <h3 id="top-categories-title" class="panel-title">Top spending categories</h3>
+              <ol id="top-categories" class="plain-list"></ol>
+              <p id="top-categories-empty" class="empty-state" hidden>No expenses in this month yet.</p>
+            </section>
+          </div>
+        </section>
+
+        <!-- 4e. SETTINGS -->
+        <section id="view-settings" class="view" data-title="Settings" aria-labelledby="settings-heading" hidden>
+          <h2 id="settings-heading" class="visually-hidden">Settings</h2>
+
+          <section class="panel" aria-labelledby="data-title">
+            <h3 id="data-title" class="panel-title">Your data</h3>
+            <div class="setting-row">
+              <div>
+                <h4 class="setting-name">Load sample data</h4>
+                <p class="setting-help">Replaces your current transactions and budgets with example data for the last six months.</p>
+              </div>
+              <button type="button" id="load-sample-btn" class="button button-secondary">Load sample data</button>
+            </div>
+            <div class="setting-row">
+              <div>
+                <h4 class="setting-name">Delete all data</h4>
+                <p class="setting-help">Removes every transaction and budget from this browser. This cannot be undone.</p>
+              </div>
+              <button type="button" id="delete-all-btn" class="button button-danger">Delete all data</button>
+            </div>
+          </section>
+
+          <section class="panel" aria-labelledby="about-title">
+            <h3 id="about-title" class="panel-title">About your data</h3>
+            <p>SpendSmart saves everything in your browser's localStorage. The data stays on this device and in this browser only, it is limited to about 5 MB, and it is not secure or backed up. Do not store passwords or other sensitive information here.</p>
+            <p>SpendSmart does not connect to bank accounts, process payments or sync between devices. Use Export CSV on the Transactions page to keep a copy of your records.</p>
+          </section>
+        </section>
+
+      </main>
+    </div>
+  </div>
+
+  <!-- 5. DIALOGS AND TOASTS -->
+
+  <!-- Add / edit transaction: the same form is used for both -->
+  <dialog id="transaction-dialog" class="dialog" aria-labelledby="transaction-dialog-title">
+    <form id="transaction-form" novalidate>
+      <div class="dialog-header">
+        <h2 id="transaction-dialog-title">Add transaction</h2>
+        <button type="button" id="transaction-close" class="icon-button" aria-label="Close">
+          <svg class="icon" width="20" height="20" aria-hidden="true" focusable="false"><use href="#icon-close"></use></svg>
+        </button>
+      </div>
+
+      <input type="hidden" id="transaction-id">
+
+      <fieldset class="type-toggle">
+        <legend>Type</legend>
+        <label class="type-option" for="type-expense">
+          <input type="radio" id="type-expense" name="transaction-type" value="expense" checked>
+          <span>Expense</span>
+        </label>
+        <label class="type-option" for="type-income">
+          <input type="radio" id="type-income" name="transaction-type" value="income">
+          <span>Income</span>
+        </label>
+      </fieldset>
+      <p id="transaction-type-error" class="field-error" aria-live="polite"></p>
+
+      <div class="field">
+        <label for="transaction-amount">Amount (₹)</label>
+        <input type="text" id="transaction-amount" inputmode="decimal" autocomplete="off" placeholder="0.00" aria-describedby="transaction-amount-error">
+        <p id="transaction-amount-error" class="field-error" aria-live="polite"></p>
+      </div>
+
+      <div class="field">
+        <label for="transaction-category">Category</label>
+        <select id="transaction-category" aria-describedby="transaction-category-error">
+          <option value="">Choose a category</option>
+        </select>
+        <p id="transaction-category-error" class="field-error" aria-live="polite"></p>
+      </div>
+
+      <div class="field">
+        <label for="transaction-date">Date</label>
+        <input type="date" id="transaction-date" aria-describedby="transaction-date-error">
+        <p id="transaction-date-error" class="field-error" aria-live="polite"></p>
+      </div>
+
+      <div class="field">
+        <label for="transaction-description">Description <span class="optional">(optional, up to 100 characters)</span></label>
+        <input type="text" id="transaction-description" autocomplete="off" aria-describedby="transaction-description-error">
+        <p id="transaction-description-error" class="field-error" aria-live="polite"></p>
+      </div>
+
+      <div class="dialog-actions">
+        <button type="button" id="transaction-cancel" class="button button-secondary">Cancel</button>
+        <button type="submit" id="transaction-submit" class="button button-primary">Save transaction</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Confirmation box used before deleting anything -->
+  <dialog id="confirm-dialog" class="dialog dialog-small" aria-labelledby="confirm-title" aria-describedby="confirm-message">
+    <h2 id="confirm-title">Are you sure?</h2>
+    <p id="confirm-message"></p>
+    <div class="dialog-actions">
+      <button type="button" id="confirm-cancel" class="button button-secondary">Cancel</button>
+      <button type="button" id="confirm-ok" class="button button-danger">Delete</button>
+    </div>
+  </dialog>
+
+  <!-- Short messages ("Transaction saved") are added here by utils.js -->
+  <div id="toast-container" class="toast-container" role="status" aria-live="polite"></div>
+
+  <!-- 6. SCRIPTS: normal script tags (no modules) so the app opens by double-clicking index.html -->
+  <script src="js/storage.js"></script>
+  <script src="js/utils.js"></script>
+  <script src="js/transactions.js"></script>
+  <script src="js/budget.js"></script>
+  <script src="js/analytics.js"></script>
+  <script src="js/dashboard.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

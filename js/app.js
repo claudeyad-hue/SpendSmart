@@ -183,12 +183,13 @@
     U.$('delete-all-btn').addEventListener('click', function () {
       U.confirmAction({
         title: 'Delete all data?',
-        message: 'Every transaction and budget in this browser will be removed. This cannot be undone.',
+        message: 'Every transaction, budget and savings goal in this browser will be removed. This cannot be undone.',
         okText: 'Delete all data'
       }).then(function (yes) {
         if (!yes) { return; }
         App.Transactions.setAll([]);
         App.Budget.setAll({});
+        App.Goals.setAll([]);
         refresh();
         U.toast('All data deleted.');
       });
@@ -203,6 +204,7 @@
     App.Dashboard.render();
     App.Transactions.render();
     App.Budget.render();
+    App.Goals.render();
     App.Analytics.render();
   }
 
@@ -212,6 +214,7 @@
     initTheme();
     App.Transactions.init();
     App.Budget.init();
+    App.Goals.init();
 
     bindNavigation();
     bindSidebar();

@@ -12,6 +12,7 @@
   var KEYS = {
     transactions: 'spendsmart_transactions',
     budgets: 'spendsmart_budgets',
+    goals: 'spendsmart_goals',
     theme: 'spendsmart_theme',
     view: 'spendsmart_view'
   };

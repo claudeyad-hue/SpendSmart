@@ -941,6 +941,22 @@ input::placeholder {
   justify-self: start;
 }
 
+.goal-item .budget-item-header {
+  align-items: flex-start;
+}
+
+.goals-list {
+  margin-top: var(--space-4);
+}
+
+.goal-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+}
+
 #overall-budget-progress:not(:empty) {
   margin-top: var(--space-4);
 }

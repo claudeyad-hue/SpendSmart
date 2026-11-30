@@ -22,8 +22,9 @@ Students and young earners often do not know where their money goes. Spreadsheet
 
 ## Features
 - **Dashboard:** income, expenses, balance, savings rate, spending by category, budget progress, top categories, recent transactions. It follows the month chosen in the header.
-- **Transactions:** add/edit in a dialog, delete with confirmation, search, filter by type/category/month, sort, Export CSV.
+- **Transactions:** add/edit in a dialog, delete with confirmation, search, filter by type/category/month, sort, Export CSV, and import CSV files.
 - **Budgets:** one overall budget and one budget per expense category for each month, with "On track", "Near limit" (80%+) and "Over budget" labels. "Copy last month's budgets" button.
+- **Savings goals:** create goals with an amount saved, target amount, and optional target date. Edit, remove, and track progress toward each goal.
 - **Analytics:** category donut chart, income vs expenses for six months, spending trend line, top categories, and a "View as a table" version of each chart.
 - **Settings:** load sample data, delete all data.
 - Light theme by default, optional dark theme (saved).
@@ -40,6 +41,7 @@ SpendSmart/
 │   ├── utils.js          dates, money, DOM builders, toasts, confirm dialog
 │   ├── transactions.js   transaction data, table, filters, dialog, CSV
 │   ├── budget.js         budgets and progress bars
+│   ├── goals.js          savings-goal tracking
 │   ├── analytics.js      SVG charts
 │   ├── dashboard.js      dashboard numbers and lists
 │   └── app.js            navigation, theme, month picker, settings, start-up
@@ -59,13 +61,14 @@ SpendSmart/
 
 You can also double-click `index.html` in many browsers, but browser storage behavior for `file://` pages varies. Use the local-server method if saving data or scripts behave inconsistently. No package installation or backend is required.
 
-The scripts are normal `<script>` tags loaded in a fixed order (`storage`, `utils`, `transactions`, `budget`, `analytics`, `dashboard`, `app`). They share code through one global object, `window.App`. No `import`/`export` is used because browsers block modules on `file://`.
+The scripts are normal `<script>` tags loaded in a fixed order (`storage`, `utils`, `transactions`, `budget`, `goals`, `analytics`, `dashboard`, `app`). They share code through one global object, `window.App`. No `import`/`export` is used because browsers block modules on `file://`.
 
 ## How localStorage is used
 | Key | Content |
 |---|---|
 | `spendsmart_transactions` | list of transactions |
 | `spendsmart_budgets` | budgets per month |
+| `spendsmart_goals` | savings goals and progress |
 | `spendsmart_theme` | `light` or `dark` |
 | `spendsmart_view` | last page opened |
 
@@ -81,7 +84,7 @@ Budgets: `{ "2026-10": { overall: 26000, categories: { "Food & Dining": 4200 } }
 ## Limitations
 - Single user, single browser; no sync or backup (use Export CSV).
 - No bank connection, recurring transactions or multiple currencies (amounts are in ₹).
-- No import from CSV.
+- CSV import accepts the SpendSmart export format (Date, Type, Category, Description, Amount) and matching category names. It appends valid rows and reports skipped rows.
 - Future-dated transactions are not allowed, and the month picker stops at the current month.
 
 ## Testing checklist
@@ -102,10 +105,12 @@ Run the repeatable static audit from the project folder with `python tests/audit
 - [ ] Empty states appear (empty month, no data)
 - [ ] Dark theme works and is remembered
 - [ ] Export CSV downloads a file
+- [ ] Import CSV appends valid rows and reports invalid rows; cancelling leaves data unchanged
+- [ ] Savings goals can be added, edited and removed; progress survives a refresh
 - [ ] No horizontal scroll at 360 px
 - [ ] Layout at 360 px, 768 px and 1280 px
 - [ ] Keyboard-only use (Tab, Enter, Esc closes dialogs)
 - [ ] Other browsers (Firefox, Safari)
 
 ## Future enhancements
-CSV import, recurring transactions, custom categories, savings goals, multiple currencies, printable monthly report, optional backup/restore as a JSON file.
+Recurring transactions, custom categories, multiple currencies, printable monthly report, optional backup/restore as a JSON file.

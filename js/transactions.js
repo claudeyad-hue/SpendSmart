@@ -2,7 +2,7 @@
    transactions.js - income and expense records
    1. Data (load, save, clean up)       4. Table and filters
    2. Sample data                       5. Add / edit dialog and validation
-   3. Calculations used by other files  6. Delete and CSV export
+   3. Calculations used by other files  6. Delete, CSV export and import
    ========================================================= */
 (function () {
   'use strict';
@@ -493,6 +493,112 @@
     U.toast('Exported ' + items.length + (items.length === 1 ? ' transaction.' : ' transactions.'));
   }
 
+  // Parse quoted CSV cells (including commas and newlines) without using eval or HTML.
+  function parseCsv(text) {
+    var rows = [];
+    var row = [];
+    var cell = '';
+    var quoted = false;
+    text = String(text || '').replace(/^\uFEFF/, '');
+
+    for (var i = 0; i < text.length; i++) {
+      var ch = text.charAt(i);
+      if (ch === '"') {
+        if (quoted && text.charAt(i + 1) === '"') { cell += '"'; i++; }
+        else { quoted = !quoted; }
+      } else if (ch === ',' && !quoted) {
+        row.push(cell); cell = '';
+      } else if ((ch === '\n' || ch === '\r') && !quoted) {
+        row.push(cell); cell = '';
+        if (row.some(function (value) { return value.trim() !== ''; })) { rows.push(row); }
+        row = [];
+        if (ch === '\r' && text.charAt(i + 1) === '\n') { i++; }
+      } else if (ch === '\n' || ch === '\r') {
+        cell += '\n';
+        if (ch === '\r' && text.charAt(i + 1) === '\n') { i++; }
+      } else { cell += ch; }
+    }
+    if (quoted) { return { error: 'The CSV has an unfinished quoted value.' }; }
+    row.push(cell);
+    if (row.some(function (value) { return value.trim() !== ''; })) { rows.push(row); }
+    return { rows: rows };
+  }
+
+  function importCsvText(text) {
+    var parsed = parseCsv(text);
+    if (parsed.error) { U.toast(parsed.error, 'error'); return; }
+    if (parsed.rows.length < 2) { U.toast('This CSV has no transaction rows to import.', 'warning'); return; }
+
+    var headers = parsed.rows[0].map(function (value) {
+      return value.trim().toLowerCase().replace(/[^a-z]/g, '');
+    });
+    var dateCol = headers.indexOf('date');
+    var typeCol = headers.indexOf('type');
+    var categoryCol = headers.indexOf('category');
+    var descriptionCol = headers.indexOf('description');
+    var amountCol = -1;
+    for (var h = 0; h < headers.length; h++) {
+      if (headers[h].indexOf('amount') === 0) { amountCol = h; break; }
+    }
+    if (dateCol < 0 || typeCol < 0 || categoryCol < 0 || amountCol < 0) {
+      U.toast('CSV needs Date, Type, Category and Amount columns.', 'error');
+      return;
+    }
+
+    var imported = [];
+    var skipped = 0;
+    for (var r = 1; r < parsed.rows.length; r++) {
+      var cells = parsed.rows[r];
+      var typeText = String(cells[typeCol] || '').trim().toLowerCase();
+      var type = typeText === 'income' ? 'income' : (typeText === 'expense' ? 'expense' : '');
+      var amountText = String(cells[amountCol] || '').trim().replace(/,/g, '');
+      var amount = U.validateAmount(amountText);
+      var category = String(cells[categoryCol] || '').trim();
+      var date = String(cells[dateCol] || '').trim();
+      var description = descriptionCol >= 0 ? String(cells[descriptionCol] || '').trim() : '';
+      var valid = type && !amount.error && App.Categories.isValid(type, category) &&
+        U.isValidISO(date) && date >= MIN_DATE && date <= U.todayISO() && description.length <= MAX_DESCRIPTION;
+      if (!valid) { skipped++; continue; }
+      imported.push({
+        id: U.newId(), type: type, amount: amount.value, category: category,
+        date: date, description: description, createdAt: new Date().toISOString()
+      });
+    }
+
+    if (imported.length === 0) {
+      U.toast('No valid transactions found. Check the dates, amounts, types and category names.', 'warning');
+      return;
+    }
+
+    var summary = 'Add ' + imported.length + (imported.length === 1 ? ' valid transaction' : ' valid transactions') +
+      ' to your existing list?';
+    if (skipped) { summary += ' ' + skipped + (skipped === 1 ? ' row will be skipped.' : ' rows will be skipped.'); }
+    summary += ' Current transactions will stay in place.';
+    U.confirmAction({ title: 'Import CSV transactions?', message: summary, okText: 'Import transactions', danger: false })
+      .then(function (yes) {
+        if (!yes) { return; }
+        items = items.concat(imported);
+        persist();
+        App.refresh();
+        U.toast('Imported ' + imported.length + ' ' + (imported.length === 1 ? 'transaction' : 'transactions') +
+          (skipped ? '; skipped ' + skipped + ' invalid ' + (skipped === 1 ? 'row.' : 'rows.') : '.'));
+      });
+  }
+
+  function onCsvFile(event) {
+    var file = event.target.files && event.target.files[0];
+    event.target.value = '';
+    if (!file) { return; }
+    if (file.size > 2 * 1024 * 1024) {
+      U.toast('Choose a CSV smaller than 2 MB.', 'error');
+      return;
+    }
+    var reader = new FileReader();
+    reader.onload = function () { importCsvText(reader.result); };
+    reader.onerror = function () { U.toast('Could not read that CSV file.', 'error'); };
+    reader.readAsText(file);
+  }
+
   /* ---------- EVENTS ---------- */
 
   function bindEvents() {
@@ -531,6 +637,8 @@
     });
 
     U.$('export-csv-btn').addEventListener('click', exportCsv);
+    U.$('import-csv-btn').addEventListener('click', function () { U.$('import-csv-input').click(); });
+    U.$('import-csv-input').addEventListener('change', onCsvFile);
 
     // Dialog
     U.$('transaction-form').addEventListener('submit', onSubmit);

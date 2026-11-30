@@ -34,6 +34,7 @@ Students and young earners often do not know where their money goes. Spreadsheet
 ```
 SpendSmart/
 ├── index.html
+├── package.json        Railway start command and static server
 ├── css/
 │   └── style.css
 ├── js/
@@ -60,6 +61,8 @@ SpendSmart/
 4. Open `http://localhost:8000` in your browser.
 
 You can also double-click `index.html` in many browsers, but browser storage behavior for `file://` pages varies. Use the local-server method if saving data or scripts behave inconsistently. No package installation or backend is required.
+
+**Railway:** `package.json` includes a `start` script using the lightweight `serve` static server. Railway can install the dependency and serve the app on its assigned port.
 
 The scripts are normal `<script>` tags loaded in a fixed order (`storage`, `utils`, `transactions`, `budget`, `goals`, `analytics`, `dashboard`, `app`). They share code through one global object, `window.App`. No `import`/`export` is used because browsers block modules on `file://`.
 

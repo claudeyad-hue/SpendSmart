@@ -1,0 +1,12 @@
+{
+  "name": "spendsmart",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Static HTML, CSS, and JavaScript expense tracker",
+  "scripts": {
+    "start": "serve -s ."
+  },
+  "dependencies": {
+    "serve": "14.2.8"
+  }
+}
